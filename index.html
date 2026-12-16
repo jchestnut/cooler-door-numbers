@@ -373,6 +373,12 @@ button{font:600 1rem var(--body);color:var(--ink);cursor:pointer}
 
     <form id="form" novalidate>
       <section>
+        <label for="account">Account name</label>
+        <input id="account" maxlength="80" autocomplete="off" aria-describedby="accountErr">
+        <p class="err" id="accountErr" hidden></p>
+      </section>
+
+      <section>
         <h2>Brands and door numbers</h2>
         <div id="lines"></div>
         <button type="button" class="add" id="add">Add another brand or range</button>
@@ -406,17 +412,10 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 function sortRanges(r){ return [...r].sort((a, b) => a.brand < b.brand ? -1 : a.brand > b.brand ? 1 : a.start - b.start); }
 function stickersOf(ranges){ return sortRanges(ranges).flatMap(r => Array.from({ length: r.end - r.start + 1 }, (_, i) => ({ brand: r.brand, n: r.start + i }))); }
 
-function buildFileName(ranges, now = new Date()){
-  const by = new Map();
-  for (const r of sortRanges(ranges)) by.set(r.brand, [...(by.get(r.brand) || []), `${r.start}-${r.end}`]);
-  const parts = [...by].map(([b, rs]) => `${b.replace(/[\\/:*?"<>|]/g, "").replace(/ /g, "_")}_${rs.join("_")}`);
-  let used = [];
-  for (const p of parts) { if ([...used, p].join("_").length > 140) break; used.push(p); }
-  if (!used.length) used = [parts[0].slice(0, 140)];
-  if (used.length < parts.length) used.push(`and_${parts.length - used.length}_more`);
-  const p2 = n => String(n).padStart(2, "0"), h = now.getHours();
-  const date = p2(now.getMonth() + 1) + p2(now.getDate()) + p2(now.getFullYear() % 100);
-  return `DoorNumbers_${used.join("_")}_${date}_${h % 12 || 12}${p2(now.getMinutes())}${h < 12 ? "AM" : "PM"}.xlsx`;
+// "Door Numbers - Account Name.xlsx". Characters that file names can't hold become dashes or are dropped.
+function buildFileName(account){
+  const clean = account.replace(/[\\/:|]/g, "-").replace(/[*?"<>\x00-\x1f]/g, "").replace(/\s+/g, " ").trim();
+  return `Door Numbers - ${clean}.xlsx`;
 }
 
 function buildXlsx(ranges, material){
@@ -593,18 +592,21 @@ function update(){
   })));
 }
 
+function accountError(t){ $("accountErr").textContent = t; $("accountErr").hidden = !t; t ? $("account").setAttribute("aria-invalid", "true") : $("account").removeAttribute("aria-invalid"); }
 function fail(msg){ $("formErr").replaceChildren(el("p", { className: "err", textContent: msg })); }
 
 $("form").onsubmit = ev => {
   ev.preventDefault();
   $("formErr").replaceChildren();
-  let first = null;
+  const account = $("account").value.trim(), named = /[\p{L}\p{N}]/u.test(account);
+  accountError(named ? "" : "Enter the account name.");
+  let first = named ? null : $("account");
   for (const l of lines) { const e = check(l); showErr(l, e); if (e && !first) first = l[e[0]]; }
   if (first) return first.focus();
   const ranges = good(), total = countOf(ranges);
   if (total > CONFIG.MAX_STICKERS) return fail(`That's ${total} stickers, and the limit is ${CONFIG.MAX_STICKERS} per request. Check the numbers or split it up.`);
   const summary = sortRanges(ranges).map(r => `${r.brand} ${r.start}-${r.end}`).join(", ");
-  finish({ name: buildFileName(ranges), bytes: buildXlsx(ranges, size.material), summary, total, label: size.label });
+  finish({ name: buildFileName(account), bytes: buildXlsx(ranges, size.material), summary, total, label: size.label });
 };
 
 /* ---------- Email ---------- */
@@ -657,7 +659,7 @@ function finish(j){
 }
 function reset(){
   lines = []; $("lines").replaceChildren(); 
-  $("done").hidden = true; $("form").hidden = false; addLine("1", true); scrollTo(0, 0);
+  $("done").hidden = true; $("form").hidden = false; addLine("1"); $("account").value = ""; $("account").focus(); scrollTo(0, 0);
 }
 $("sizes").append(...CONFIG.SIZES.map((z, i) => {
   const mini = el("div", { className: "mini" }, ...Array.from({ length: z.cols * z.rows }, () => el("i")));
@@ -666,6 +668,7 @@ $("sizes").append(...CONFIG.SIZES.map((z, i) => {
   return el("label", { className: "size" }, el("input", { type: "radio", name: "size", checked: !i, onchange: () => { size = z; update(); } }), el("div", { className: "minibox" }, mini), el("b", { textContent: z.label }));
 }));
 $("add").onclick = () => { const last = lines[lines.length - 1], n = last && whole(last.to.value); addLine(n ? String(n + 1) : "1", true); };
+$("account").oninput = () => accountError("");
 addLine("1");
 </script>
 </body>
