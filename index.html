@@ -10,11 +10,7 @@
    SETTINGS - this is the only part you should need to edit
    ============================================================ */
 const CONFIG = {
-  // Web app URL from Google Apps Script (see README.md).
-  // While this is empty, the page makes the Excel file and opens an email
-  // for the rep to attach it to, instead of sending it automatically.
-  SEND_URL: "",
-
+  // Requests are addressed to this inbox.
   TAGIFY_EMAIL: "excel@tagify.com",
 
   // Shown first in the brand list, in this order.
@@ -335,12 +331,11 @@ button{font:600 1rem var(--body);color:var(--ink);cursor:pointer}
 .minibox{height:62px;display:grid;place-items:center}
 .mini{display:grid;gap:3px;padding:3px;border:1px solid #7b9099;background:var(--frost)}
 .mini i{background:var(--glass);border-radius:1px}
-.who{display:grid;gap:14px}
 
 .bar{position:sticky;bottom:0;margin:32px -20px 0;padding:12px 20px;background:var(--frost);border-top:1px solid var(--line);display:flex;gap:14px;align-items:center;z-index:2}
 .total{flex:1;line-height:1.25}.total b{font:700 1.375rem/1.1 var(--cond);display:block}
 .go{min-height:52px;padding:8px 22px;border:0;border-radius:6px;background:var(--go);white-space:nowrap}
-.go:hover{background:var(--go-d)}.go:disabled{opacity:.6;cursor:wait}
+.go:hover{background:var(--go-d)}
 
 .glass{background:var(--glass);color:#fff;border-radius:8px;padding:22px 20px 24px;min-height:280px}
 .glass p{color:#c3d3d8}
@@ -361,10 +356,12 @@ button{font:600 1rem var(--body);color:var(--ink);cursor:pointer}
 .done{background:#fff;border:1px solid var(--line);border-radius:8px;padding:24px 20px;margin-top:28px}
 .done h2{font-size:1.75rem}
 .done dl{margin:16px 0;display:grid;gap:10px}.done dt{color:var(--mute)}.done dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.done ol{margin:12px 0 0;padding-left:22px}.done li{margin:6px 0;overflow-wrap:anywhere}
+.done details{margin-top:20px;border-top:1px solid var(--line);padding-top:14px}.done summary{cursor:pointer;font-weight:600}.done details p{margin-top:8px}
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 .acts button,.acts a{min-height:48px;padding:10px 18px;border:1px solid #7b9099;border-radius:6px;background:#fff;color:var(--ink);font-weight:600;text-decoration:none;display:inline-flex;align-items:center}
 .acts .main{background:var(--go);border-color:var(--go)}
-@media(min-width:560px){.line{grid-template-columns:minmax(0,1fr) 84px 84px 48px}.line .b{grid-column:auto}.who{grid-template-columns:1fr 1fr}.who .wide{grid-column:1/-1}}
+@media(min-width:560px){.line{grid-template-columns:minmax(0,1fr) 84px 84px 48px}.line .b{grid-column:auto}}
 @media(min-width:940px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;padding-top:48px}h1{font-size:3.25rem}.glass{position:sticky;top:24px;max-height:calc(100vh - 48px);overflow:auto}.bar{margin-inline:-8px;padding-inline:8px}}
 </style>
 </head>
@@ -372,7 +369,7 @@ button{font:600 1rem var(--body);color:var(--ink);cursor:pointer}
 <main>
   <div>
     <h1>Cooler door numbers</h1>
-    <p class="lede">Order brand logo stickers with a number under each logo. Your request goes straight to the Tagify queue.</p>
+    <p class="lede">Order brand logo stickers with a number under each logo. The finished request opens as an email in Outlook, ready to send.</p>
 
     <form id="form" novalidate>
       <section>
@@ -387,20 +384,10 @@ button{font:600 1rem var(--body);color:var(--ink);cursor:pointer}
         <div class="sizes" id="sizes"></div>
       </fieldset>
 
-      <section>
-        <h2>Who it's for</h2>
-        <div class="who">
-          <div><label for="rep">Your name</label><input id="rep" autocomplete="name" maxlength="80"></div>
-          <div><label for="store">Store or account</label><input id="store" maxlength="120"></div>
-          <div class="wide"><label for="notes">Notes for the sign shop (optional)</label><input id="notes" maxlength="300"></div>
-          <div class="wide" id="codeWrap" hidden><label for="code">Team code</label><input id="code" type="password" autocomplete="off" maxlength="60"></div>
-        </div>
-      </section>
-
       <div role="alert" id="formErr"></div>
       <div class="bar">
         <div class="total" id="total" aria-live="polite"></div>
-        <button class="go" id="go"></button>
+        <button class="go" id="go">Create email</button>
       </div>
     </form>
 
@@ -413,7 +400,6 @@ button{font:600 1rem var(--body);color:var(--ink);cursor:pointer}
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
-const store = { get(k){ try { return localStorage.getItem(k) || ""; } catch { return ""; } }, set(k, v){ try { localStorage.setItem(k, v); } catch {} } };
 
 /* ---------- Excel file (same layout as the VBA export) ---------- */
 // Same order as the VBA SortBrandRanges: brand, then start number.
@@ -539,8 +525,7 @@ function brandBox(id, onChange){
 }
 
 /* ---------- Form ---------- */
-const auto = !!CONFIG.SEND_URL;
-let nextId = 1, lines = [], size = CONFIG.SIZES[0], requestId = null;
+let nextId = 1, lines = [], size = CONFIG.SIZES[0];
 
 const whole = t => /^\d{1,4}$/.test(t.trim()) ? Number(t) : NaN;
 function check(l){
@@ -576,7 +561,7 @@ function showErr(l, e){
 }
 
 function update(){
-  requestId = null; $("formErr").replaceChildren();
+  $("formErr").replaceChildren();
   lines.forEach(l => l.x.style.visibility = lines.length > 1 ? "visible" : "hidden");
   const rs = good(), total = countOf(rs), per = size.cols * size.rows, sheets = Math.ceil(total / per);
   $("total").replaceChildren(el("b", { textContent: plural(total, "sticker") }), total ? `${plural(sheets, "sheet")}, ${size.label}` : "Add a brand and numbers");
@@ -608,83 +593,72 @@ function update(){
   })));
 }
 
-function fail(msg, field){
-  $("formErr").replaceChildren(el("p", { className: "err", textContent: msg }));
-  if (field) { field.setAttribute("aria-invalid", "true"); field.focus(); }
-}
+function fail(msg){ $("formErr").replaceChildren(el("p", { className: "err", textContent: msg })); }
 
-$("form").onsubmit = async ev => {
+$("form").onsubmit = ev => {
   ev.preventDefault();
-  if ($("go").disabled) return;
   $("formErr").replaceChildren();
   let first = null;
   for (const l of lines) { const e = check(l); showErr(l, e); if (e && !first) first = l[e[0]]; }
   if (first) return first.focus();
   const ranges = good(), total = countOf(ranges);
   if (total > CONFIG.MAX_STICKERS) return fail(`That's ${total} stickers, and the limit is ${CONFIG.MAX_STICKERS} per request. Check the numbers or split it up.`);
-  const rep = $("rep").value.trim(), acct = $("store").value.trim(), notes = $("notes").value.trim(), code = $("code").value.trim();
-  if (!rep) return fail("Enter your name.", $("rep"));
-  if (!acct) return fail("Enter the store or account these are for.", $("store"));
-  if (auto && !code) return fail("Enter the team code.", $("code"));
-  store.set("dn_rep", rep);
-
-  // Keep the same id and file if the rep retries, so a lost reply can't send the job twice.
-  if (!requestId) requestId = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 10), name: buildFileName(ranges), bytes: buildXlsx(ranges, size.material) };
-  const req = requestId, summary = sortRanges(ranges).map(r => `${r.brand} ${r.start}-${r.end}`).join(", ");
-  const job = { ...req, rep, acct, notes, summary, total, size: size.material, label: size.label };
-  if (!auto) return finish(job);
-
-  $("go").disabled = true; $("go").textContent = "Sending…";
-  let reply = null;
-  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 45000);
-  try {
-    // text/plain keeps this a simple request, which Apps Script needs.
-    const r = await fetch(CONFIG.SEND_URL, { method: "POST", signal: ctl.signal, headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ id: req.id, code, fileName: req.name, file: btoa(Array.from(req.bytes, b => String.fromCharCode(b)).join("")), rep, store: acct, notes, summary, total, size: size.material }) });
-    reply = await r.json();
-  } catch {}
-  clearTimeout(timer);
-  $("go").disabled = false; label();
-  if (reply && reply.ok) { store.set("dn_code", code); return finish(job); }
-  if (reply && reply.error === "code") return fail("That team code isn't right. Check it and try again.", $("code"));
-  fail(reply ? "The request didn't send. Try again, or download the file and email it yourself." : "We couldn't confirm it sent. Check your connection and try again. It won't go through twice.");
-  $("formErr").append(el("div", { className: "acts" }, el("button", { type: "button", textContent: "Download Excel file", onclick: () => download(job) })));
+  const summary = sortRanges(ranges).map(r => `${r.brand} ${r.start}-${r.end}`).join(", ");
+  finish({ name: buildFileName(ranges), bytes: buildXlsx(ranges, size.material), summary, total, label: size.label });
 };
 
-const blobOf = j => new Blob([j.bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-function download(j){ const a = el("a", { href: URL.createObjectURL(blobOf(j)), download: j.name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+/* ---------- Email ---------- */
+const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+const base64 = bytes => btoa(Array.from(bytes, b => String.fromCharCode(b)).join(""));
+// Accented brand names have to be encoded in email headers.
+function header(text){
+  if (/^[ -~]*$/.test(text)) return text;
+  const enc = new TextEncoder(), words = [""];
+  for (const ch of text) { if (enc.encode(words[words.length - 1] + ch).length > 42) words.push(""); words[words.length - 1] += ch; }
+  return words.map(w => `=?UTF-8?B?${base64(enc.encode(w))}?=`).join("\r\n ");
+}
+// An email file with the workbook attached. X-Unsent tells Outlook to open it as a draft with a Send button.
+function buildEmail(j){
+  const mark = "----=_DoorNumbers_" + Date.now().toString(36), wrap = t => t.replace(/.{76}/g, "$&\r\n");
+  const html = `<html><body><p>Door number stickers: ${j.summary.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</p><p>Size: ${j.label}</p></body></html>`;
+  return [
+    "X-Unsent: 1", `To: ${CONFIG.TAGIFY_EMAIL}`, `Subject: ${header(j.name)}`, "MIME-Version: 1.0",
+    `Content-Type: multipart/mixed; boundary="${mark}"`, "",
+    `--${mark}`, "Content-Type: text/html; charset=utf-8", "Content-Transfer-Encoding: base64", "", wrap(base64(new TextEncoder().encode(html))),
+    `--${mark}`, `Content-Type: ${XLSX};\r\n name="${header(j.name)}"`, "Content-Transfer-Encoding: base64", `Content-Disposition: attachment;\r\n filename="${header(j.name)}"`, "", wrap(base64(j.bytes)),
+    `--${mark}--`, ""].join("\r\n");
+}
+
+function download(data, type, name){ const a = el("a", { href: URL.createObjectURL(new Blob([data], { type })), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
 
 function finish(j){
-  const d = $("done"), acts = el("div", { className: "acts" });
-  const dl = el("dl"); const item = (t, v) => dl.append(el("div", {}, el("dt", { textContent: t }), el("dd", { textContent: v })));
-  const again = el("button", { type: "button", textContent: "Start another request", onclick: reset });
-  let title, text;
-  if (auto) {
-    title = "Sent to Tagify"; text = `Your ${plural(j.total, "sticker")} for ${j.acct} should show up in the Tagify queue soon.`;
-    item("Stickers", j.summary); item("Size", j.label); item("File", j.name);
-    acts.append(again);
-  } else {
-    const file = new File([blobOf(j)], j.name, { type: blobOf(j).type });
-    const body = `Requested by: ${j.rep}\nStore: ${j.acct}${j.notes ? `\nNotes: ${j.notes}` : ""}`;
-    const phone = matchMedia("(pointer:coarse)").matches && navigator.canShare && navigator.canShare({ files: [file] });
-    title = "Your file is ready to email";
-    text = phone ? "Share the file to your mail app, then fill in the address and subject below." : "Download the file, open the email, then attach the file and send it.";
-    item("To", CONFIG.TAGIFY_EMAIL); item("Subject and file name", j.name); item("Stickers", j.summary);
-    if (phone) acts.append(el("button", { type: "button", className: "main", textContent: "Share to mail app", onclick: () => navigator.share({ files: [file], title: j.name }).catch(() => {}) }),
-      el("button", { type: "button", textContent: "Copy address", onclick: e => navigator.clipboard.writeText(CONFIG.TAGIFY_EMAIL).then(() => e.target.textContent = "Copied") }));
-    else acts.append(el("button", { type: "button", className: "main", textContent: "Download Excel file", onclick: () => download(j) }),
-      el("a", { href: `mailto:${CONFIG.TAGIFY_EMAIL}?subject=${encodeURIComponent(j.name)}&body=${encodeURIComponent(body)}`, textContent: "Open email" }));
-    acts.append(el("button", { type: "button", textContent: "Change something", onclick: () => { d.hidden = true; $("form").hidden = false; } }), again);
-  }
-  d.replaceChildren(el("h2", { textContent: title }), el("p", { textContent: text }), dl, acts);
+  const d = $("done"), file = new File([j.bytes], j.name, { type: XLSX }), dl = el("dl");
+  const phone = matchMedia("(pointer:coarse)").matches && navigator.canShare && navigator.canShare({ files: [file] });
+  const item = (t, v) => dl.append(el("div", {}, el("dt", { textContent: t }), el("dd", { textContent: v })));
+  const btn = (textContent, onclick, className = "") => el("button", { type: "button", textContent, onclick, className });
+  const email = () => download(buildEmail(j), "message/rfc822", j.name.replace(/xlsx$/, "eml"));
+  const steps = phone
+    ? ["Tap Share to Outlook and pick Outlook. The Excel file is attached for you.", `Paste ${CONFIG.TAGIFY_EMAIL} in the To box. It's copied when you tap the button.`, "Add a subject if it's empty, then send."]
+    : ["Open the file that just downloaded. It ends in .eml.", "Outlook opens an email with the address, subject and Excel file filled in.", "Click Send."];
+  item("Stickers", `${j.summary} (${j.total} total, ${j.label})`); item("File", j.name);
+  const acts = el("div", { className: "acts" });
+  if (phone) acts.append(btn("Share to Outlook", () => {
+    if (navigator.clipboard) navigator.clipboard.writeText(CONFIG.TAGIFY_EMAIL).catch(() => {});
+    navigator.share({ files: [file], title: j.name }).catch(() => {});
+  }, "main"));
+  else acts.append(btn("Download the email again", email));
+  acts.append(btn("Change something", () => { d.hidden = true; $("form").hidden = false; }), btn("Start another request", reset));
+  const help = el("details", {}, el("summary", { textContent: "Email didn't open right?" }),
+    el("p", { textContent: "Download the Excel file, open a blank email, and attach the file yourself." }),
+    el("div", { className: "acts" }, btn("Download Excel file", () => download(j.bytes, XLSX, j.name)), el("a", { href: `mailto:${CONFIG.TAGIFY_EMAIL}?subject=${encodeURIComponent(j.name)}`, textContent: "Open blank email" })));
+  d.replaceChildren(el("h2", { textContent: phone ? "Ready to share" : "Your email is ready" }), el("ol", {}, ...steps.map(t => el("li", { textContent: t }))), dl, acts, help);
   $("form").hidden = true; d.hidden = false; d.focus(); d.scrollIntoView({ block: "center" });
+  if (!phone) email();
 }
 function reset(){
-  lines = []; $("lines").replaceChildren(); $("store").value = $("notes").value = "";
+  lines = []; $("lines").replaceChildren(); 
   $("done").hidden = true; $("form").hidden = false; addLine("1", true); scrollTo(0, 0);
 }
-function label(){ $("go").textContent = auto ? "Send to Tagify" : "Create request"; }
-
 $("sizes").append(...CONFIG.SIZES.map((z, i) => {
   const mini = el("div", { className: "mini" }, ...Array.from({ length: z.cols * z.rows }, () => el("i")));
   mini.style.grid = `repeat(${z.rows},1fr) / repeat(${z.cols},1fr)`;
@@ -692,11 +666,7 @@ $("sizes").append(...CONFIG.SIZES.map((z, i) => {
   return el("label", { className: "size" }, el("input", { type: "radio", name: "size", checked: !i, onchange: () => { size = z; update(); } }), el("div", { className: "minibox" }, mini), el("b", { textContent: z.label }));
 }));
 $("add").onclick = () => { const last = lines[lines.length - 1], n = last && whole(last.to.value); addLine(n ? String(n + 1) : "1", true); };
-for (const k of ["rep", "store", "notes", "code"]) $(k).oninput = e => { requestId = null; e.target.removeAttribute("aria-invalid"); $("formErr").replaceChildren(); };
-$("codeWrap").hidden = !auto;
-if (!auto) document.querySelector(".lede").textContent = "Order brand logo stickers with a number under each logo. This makes the Excel file for Tagify and helps you email it.";
-$("rep").value = store.get("dn_rep"); $("code").value = store.get("dn_code");
-label(); addLine("1");
+addLine("1");
 </script>
 </body>
 </html>
