@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Cooler Door Numbers</title>
+<script>
+/* ============================================================
+   SETTINGS - this is the only part you should need to edit
+   ============================================================ */
+const CONFIG = {
+  // Web app URL from Google Apps Script (see README.md).
+  // While this is empty, the page makes the Excel file and opens an email
+  // for the rep to attach it to, instead of sending it automatically.
+  SEND_URL: "",
+
+  TAGIFY_EMAIL: "excel@tagify.com",
+
+  // Shown first in the brand list, in this order.
+  COMMON_BRANDS: `
+Budweiser
+Bud Light
+Michelob Ultra
+Firestone - 805
+Jarritos (NA)
+Yerba Madre
+Topa Topa Brewing
+Figueroa Mountain
+`,
+
+  // The full Tagify brand list, one per line. To update it, export the list
+  // from Tagify and paste the Name column over these lines.
+  ALL_BRANDS: `
+360 Vodka
+Ace Cider
+Alaskan Brewing
+Amstel Light
+Archer Roose Wines
+Arizona (NA)
+Arizona Hard
+Arrowhead
+Ashland - Blackberry Lemonade
+Ashland Seltzer
+Ashland Seltzer - Lemonade
+Balcom Canyon Hard Cider
+Barrel House Brewing Co
+Beatbox
+Beats Senses
+Beck's
+Ben Holladay Bourbon
+Bero
+Big Sipz
+Black Rifle Coffee Company
+Bohemia
+Boochcraft
+Brew Dr (NA)
+Brewery X
+Broker's Gin
+Brooks Dry Cider
+Bucked Up Energy
+Bud Family
+Bud Family Chelada
+Bud Ice
+Bud Light
+Bud Light Chelada
+Bud Light Lime
+Bud Light Mango Chelada
+Bud Light NFL
+Bud Light Platinum
+Bud Light Platinum Seltzer
+Bud Light Seltzer
+Bud Select
+Budweiser
+Budweiser Chelada
+Budweiser Picante
+Budweiser Zero
+BUM Energy
+Bundaberg
+Busch
+Busch Family
+Busch Light
+C2O Coconut Water (NA)
+Calypso (NA)
+Cantaritos
+Captain Fatty's
+Captain Fatty's - Beach Beer Pilsner
+Captain Fatty's - Calypso Sour
+Captain Fatty's - The Blue IPA
+Carlsberg
+Carlsberg - Elephant
+Carta Blanca
+Central Coast Brewing
+Chillitas
+Cock n Bull
+Coco Love
+Copa Di Vino
+Coronado Brewing Co.
+Coronado Brewing Co. - Salty Crew
+Dos Equis - Chelada Mango
+Dos Equis - Chelada Pineapple
+Dos Equis - Lime & salt
+Dos Equis - Lime & Salt Zero
+Dos Equis Ambar
+Dos Equis Family
+Dos Equis Lager
+Dough Ball Whiskey
+El Jefe Energy
+Elysian
+Elysian - Contact Haze
+Elysian - Space Dust
+Essentia (NA)
+Estrella - Mango Michelada
+Estrella Jalisco
+Estrella Tropical Chamoy Michelada
+Eternal (NA)
+Figueroa Mountain
+Figueroa Mountain - 101
+Figueroa Mountain - Agua Santa
+Figueroa Mountain - Agua Santa Imperial Mexican Lager
+Figueroa Mountain - Danish Red
+Figueroa Mountain - Davy Brown
+Figueroa Mountain - Guava Point Conception
+Figueroa Mountain - Hikers High
+Figueroa Mountain - Hoppy Poppy
+Figueroa Mountain - Lizards Mouth
+Figueroa Mountain - Mosaic
+Figueroa Mountain - Point Conception
+Figueroa Mountain - Santa Barbara Citrus
+Figueroa Mountain - Variety
+Fiji Water (NA)
+Firestone
+Firestone - 805
+Firestone - 805 Cerveza
+Firestone - 805 Chelada
+Firestone - 8ZERO5
+Firestone - Cal Poly Gold
+Firestone - Cali Squeeze
+Firestone - DBA
+Firestone - Mind Haze
+Firestone - Mind Haze Rage
+Firestone - Pivo
+Five Farms Irish Cream
+Founders
+Founders - All Day IPA
+Founders - Breakfast Stout
+Founders - Centennial IPA
+Founders - Dirty Bastard
+Four Peaks - Kilt Lifter
+Franziskaner - Naturtrub
+Golden Road
+Golden Road - Big Hazy Wolf
+Golden Road - Mango Cart
+Golden State Cider
+Good Boy Vodka
+Good2Grow (NA)
+Goose Island
+Goose Island - Bourbon County
+Goose Island - Tropical Beer Hug
+Gorilla Mind
+Happy Dad - Hard Iced Tea
+Happy Dad - Hard Seltzer
+Heineken
+Heineken 0.0
+Heineken Family
+Heineken Light
+Heineken Silver
+Hoegaarden
+Homeslice
+Honest Abe
+House Beer
+Hurricane
+HUSA
+Hussong's Tequila
+Indio
+Institution Ale
+Institution Ale - On These Bones
+Jackson Family Wines
+Jarritos - Mineragua (NA)
+Jarritos - Sangria Senorial (NA)
+Jarritos - Sidral Mundet (NA)
+Jarritos (NA)
+Jiant Hard Tea
+Jumex Hard Nectar
+JuneShine
+Just Ice Tea
+King Cobra
+Kona
+Kona - Big Wave
+Kona - Longboard
+Landshark
+Langers Juice
+Lean Body
+Leffe
+Liquid Death
+Lotus Plant Power Energy
+Lucky Energy
+M Special
+MadeWest
+Maison Perrier (NA)
+Martinelli's 1868 Hard Cider
+Mccormick Vodka
+Michelob Ultra
+Michelob Ultra - Lakers
+Michelob Ultra Infusions
+Michelob Ultra Organic Seltzer
+Michelob Ultra Pure Gold
+Michelob Ultra Zero
+Natty Daddy
+Natural Family
+Natural Ice
+Natural Light
+Natural Light - Naturdays
+Nestle - Nesquik (NA)
+Nestle - Nesquik Protein Power (NA)
+Nestle Coffee Mate (NA)
+Newcastle
+NOCAP Soda Pop
+Nosotros Tequila
+O'Doul's
+Outlaw Light
+PBC
+PBC - Multibrand
+PBC Events
+Perfect Hydration (NA)
+Phorm Energy
+Pizza Port Brewing Co.
+Plot + Point
+Popwell
+Pure Life (NA)
+Rancho La Gloria
+Recover Hydration
+Red Stripe
+Redhook - Big Ballard
+Riki
+Ritas
+Ritas - Lime-A-Rita
+Ritas - Straw-Ber-Rita
+Ritas - Water-Melon-Rita
+Rod and Hammer's - SLO Stills
+Rolling Rock
+Russian River
+SanPellegrino (NA)
+Saratoga Water
+Shindig Cider
+Shock Top
+SLO Brew
+SLO Brew - Mustang IPA
+SoCal Vibes Co.
+Sparkling Ice (NA)
+Sparkling Ice Caffeine (NA)
+Spaten Oktoberfest
+St. Pauli Girl
+Stella Artois
+Stella Artois Liberté
+Stone Brewing
+Sun & Shine Cocktails
+Sunboy
+Sunshine Bliss
+Tarantula Hill Brewing Co
+Tecate
+Tecate Family
+Tecate Light
+Tequila Rose
+Tin City Cider Co.
+Toña Cerveza
+Topa Topa Brewing
+Topa Topa Brewing - Chief Peak
+Topa Topa Brewing - Level Line
+Voss Water
+Waiakea
+Whalebird Kombucha
+Yerba Madre
+Yoju
+Yosemite Road
+`,
+
+  // Optional: show real logos in the preview, for example
+  //   "Budweiser": "logos/budweiser.png",
+  LOGOS: {},
+
+  // "material" goes in the Settings sheet and must match Tagify.
+  // cols, rows and page only control the on-screen preview.
+  SIZES: [
+    { material: "4-up Static (WCDSL4)",  label: "4-up", cols: 2, rows: 2, page: [8.5, 14] },
+    { material: "8-up Static (Pacific)", label: "8-up", cols: 4, rows: 2, page: [14, 8.5] },
+  ],
+
+  // Same fixed values the Excel tool used.
+  STYLE: "Message (Regular)",
+  PACKAGE: "1.5L Bottles",
+
+  MAX_STICKERS: 500,   // catches typos such as 1 to 1000
+};
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14262e;--mute:#50656e;--frost:#e8eff1;--line:#b9c8cd;--field:#fff;--go:#ffc629;--go-d:#efb200;--glass:#1d3640;--err:#a8200d;--focus:#0b6bcb;
+  --cond:"Barlow Condensed","Arial Narrow",Arial,sans-serif;--body:Barlow,"Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-padding-bottom:96px}
+body{margin:0;background:var(--frost);color:var(--ink);font:400 1rem/1.5 var(--body);color-scheme:light}
+main{max-width:1120px;margin:0 auto;padding:28px 20px 48px;display:grid;gap:32px;grid-template-columns:minmax(0,1fr)}
+h1{font:700 2.5rem/1 var(--cond);margin:0 0 8px;text-wrap:balance}
+h2{font:700 1.375rem/1.2 var(--cond);margin:0 0 12px}
+p{margin:0}
+.lede{color:var(--mute);max-width:46ch}
+section,fieldset{margin:32px 0 0;padding:0;border:0;min-width:0}
+legend{padding:0;font:700 1.375rem/1.2 var(--cond);margin-bottom:12px}
+label{font-weight:500}
+input,select{width:100%;height:48px;padding:0 12px;font:500 1rem var(--body);color:var(--ink);background:var(--field);border:1px solid #7b9099;border-radius:6px}
+input[aria-invalid=true],select[aria-invalid=true]{border:2px solid var(--err)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+button{font:600 1rem var(--body);color:var(--ink);cursor:pointer}
+.err{color:var(--err);font-weight:500;margin-top:6px}
+.note{color:var(--mute);margin-top:8px}
+
+.line{display:grid;grid-template-columns:1fr 1fr 48px;gap:8px 10px;padding:14px 0;border-top:1px solid var(--line);align-items:end}
+.line .b{grid-column:1/-1}.line .err{grid-column:1/-1;margin:0}
+.num{font-variant-numeric:tabular-nums}
+.x{width:48px;height:48px;border:1px solid transparent;border-radius:6px;background:none;font-size:1.5rem;line-height:1;color:var(--mute)}
+.x:hover{background:#d5e0e3;color:var(--ink)}
+.add{width:100%;min-height:48px;background:none;border:1px dashed #7b9099;border-radius:6px}
+.add:hover{background:#dbe6e9}
+
+.sizes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.size{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 6px 12px;text-align:center;background:var(--field);border:1px solid #7b9099;border-radius:6px;cursor:pointer}
+.size input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.size:has(:checked){box-shadow:inset 0 0 0 3px var(--ink);border-color:var(--ink)}
+.size:has(:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
+.size b{font:700 1.25rem/1 var(--cond)}
+.minibox{height:62px;display:grid;place-items:center}
+.mini{display:grid;gap:3px;padding:3px;border:1px solid #7b9099;background:var(--frost)}
+.mini i{background:var(--glass);border-radius:1px}
+.who{display:grid;gap:14px}
+
+.bar{position:sticky;bottom:0;margin:32px -20px 0;padding:12px 20px;background:var(--frost);border-top:1px solid var(--line);display:flex;gap:14px;align-items:center;z-index:2}
+.total{flex:1;line-height:1.25}.total b{font:700 1.375rem/1.1 var(--cond);display:block}
+.go{min-height:52px;padding:8px 22px;border:0;border-radius:6px;background:var(--go);white-space:nowrap}
+.go:hover{background:var(--go-d)}.go:disabled{opacity:.6;cursor:wait}
+
+.glass{background:var(--glass);color:#fff;border-radius:8px;padding:22px 20px 24px;min-height:280px}
+.glass p{color:#c3d3d8}
+.combo{position:relative}
+.opts{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:3;max-height:300px;overflow-y:auto;overscroll-behavior:contain;margin:0;padding:6px 0;background:#fff;border:1px solid #7b9099;border-radius:6px;box-shadow:0 10px 28px rgb(20 38 46/.22)}
+.opts div{padding:11px 12px;line-height:1.3;cursor:pointer}
+.opts .h{padding:10px 12px 4px;color:var(--mute);font-size:.9375rem;cursor:default}
+.opts [aria-selected=true]{background:#d5e3e8}
+.sheets{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--w),1fr));gap:16px;margin-top:16px}
+.sheet{background:#fff;display:grid;gap:1px;padding:5px;color:var(--ink);container-type:inline-size;min-width:0}
+.cling{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:0;overflow:hidden;outline:1px dashed #c4d0d4;padding:2px;text-align:center}
+.cling span{font:600 8cqw/1 var(--cond);max-width:100%;overflow-wrap:anywhere}
+.cling img{max-width:84%;max-height:44%;object-fit:contain}
+.cling b{font:700 27cqw/.95 var(--cond);font-variant-numeric:tabular-nums}
+.c4 .cling span{font-size:4.6cqw}.c4 .cling b{font-size:15cqw}
+.cling.extra{background:#dfe9ec}
+
+.done{background:#fff;border:1px solid var(--line);border-radius:8px;padding:24px 20px;margin-top:28px}
+.done h2{font-size:1.75rem}
+.done dl{margin:16px 0;display:grid;gap:10px}.done dt{color:var(--mute)}.done dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.acts button,.acts a{min-height:48px;padding:10px 18px;border:1px solid #7b9099;border-radius:6px;background:#fff;color:var(--ink);font-weight:600;text-decoration:none;display:inline-flex;align-items:center}
+.acts .main{background:var(--go);border-color:var(--go)}
+@media(min-width:560px){.line{grid-template-columns:minmax(0,1fr) 84px 84px 48px}.line .b{grid-column:auto}.who{grid-template-columns:1fr 1fr}.who .wide{grid-column:1/-1}}
+@media(min-width:940px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;padding-top:48px}h1{font-size:3.25rem}.glass{position:sticky;top:24px;max-height:calc(100vh - 48px);overflow:auto}.bar{margin-inline:-8px;padding-inline:8px}}
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <h1>Cooler door numbers</h1>
+    <p class="lede">Order brand logo stickers with a number under each logo. Your request goes straight to the Tagify queue.</p>
+
+    <form id="form" novalidate>
+      <section>
+        <h2>Brands and door numbers</h2>
+        <div id="lines"></div>
+        <button type="button" class="add" id="add">Add another brand or range</button>
+        <p class="note" id="dupes" hidden></p>
+      </section>
+
+      <fieldset>
+        <legend>Sticker size</legend>
+        <div class="sizes" id="sizes"></div>
+      </fieldset>
+
+      <section>
+        <h2>Who it's for</h2>
+        <div class="who">
+          <div><label for="rep">Your name</label><input id="rep" autocomplete="name" maxlength="80"></div>
+          <div><label for="store">Store or account</label><input id="store" maxlength="120"></div>
+          <div class="wide"><label for="notes">Notes for the sign shop (optional)</label><input id="notes" maxlength="300"></div>
+          <div class="wide" id="codeWrap" hidden><label for="code">Team code</label><input id="code" type="password" autocomplete="off" maxlength="60"></div>
+        </div>
+      </section>
+
+      <div role="alert" id="formErr"></div>
+      <div class="bar">
+        <div class="total" id="total" aria-live="polite"></div>
+        <button class="go" id="go"></button>
+      </div>
+    </form>
+
+    <div class="done" id="done" tabindex="-1" hidden></div>
+  </div>
+  <aside><div class="glass"><h2>Preview</h2><p id="pvNote"></p><div class="sheets" id="sheets"></div></div></aside>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const store = { get(k){ try { return localStorage.getItem(k) || ""; } catch { return ""; } }, set(k, v){ try { localStorage.setItem(k, v); } catch {} } };
+
+/* ---------- Excel file (same layout as the VBA export) ---------- */
+// Same order as the VBA SortBrandRanges: brand, then start number.
+function sortRanges(r){ return [...r].sort((a, b) => a.brand < b.brand ? -1 : a.brand > b.brand ? 1 : a.start - b.start); }
+function stickersOf(ranges){ return sortRanges(ranges).flatMap(r => Array.from({ length: r.end - r.start + 1 }, (_, i) => ({ brand: r.brand, n: r.start + i }))); }
+
+function buildFileName(ranges, now = new Date()){
+  const by = new Map();
+  for (const r of sortRanges(ranges)) by.set(r.brand, [...(by.get(r.brand) || []), `${r.start}-${r.end}`]);
+  const parts = [...by].map(([b, rs]) => `${b.replace(/[\\/:*?"<>|]/g, "").replace(/ /g, "_")}_${rs.join("_")}`);
+  let used = [];
+  for (const p of parts) { if ([...used, p].join("_").length > 140) break; used.push(p); }
+  if (!used.length) used = [parts[0].slice(0, 140)];
+  if (used.length < parts.length) used.push(`and_${parts.length - used.length}_more`);
+  const p2 = n => String(n).padStart(2, "0"), h = now.getHours();
+  const date = p2(now.getMonth() + 1) + p2(now.getDate()) + p2(now.getFullYear() % 100);
+  return `DoorNumbers_${used.join("_")}_${date}_${h % 12 || 12}${p2(now.getMinutes())}${h < 12 ? "AM" : "PM"}.xlsx`;
+}
+
+function buildXlsx(ranges, material){
+  const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const strings = new Map(); let uses = 0;
+  const s = (ref, text, style) => { uses++; if (!strings.has(text)) strings.set(text, strings.size); return `<c r="${ref}" s="${style}" t="s"><v>${strings.get(text)}</v></c>`; };
+  const n = (ref, val, style) => `<c r="${ref}" s="${style}"><v>${val}</v></c>`;
+  const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', M = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+  const R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships", P = "http://schemas.openxmlformats.org/package/2006/relationships";
+  const sheet = (dim, rows, sel) => `${X}<worksheet xmlns="${M}"><dimension ref="${dim}"/><sheetViews><sheetView ${sel ? 'tabSelected="1" ' : ""}workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/><sheetData>${rows}</sheetData><pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/></worksheet>`;
+
+  const list = stickersOf(ranges);
+  const head = ["#", "Brand name", "Package name", "Price", "Alt. text", "Print"].map((t, i) => s("ABCDEF"[i] + 1, t, 1)).join("");
+  const body = list.map((d, i) => { const r = i + 2; return `<row r="${r}">${n("A" + r, 1, 2)}${s("B" + r, d.brand, 2)}${s("C" + r, CONFIG.PACKAGE, 2)}${n("D" + r, 0, 3)}${n("E" + r, d.n, 2)}${s("F" + r, "yes", 2)}</row>`; }).join("");
+  const doors = sheet(`A1:F${list.length + 1}`, `<row r="1">${head}</row>${body}`, false);
+  const settings = sheet("A1:B2", `<row r="1">${s("A1", "Material", 1)}${s("B1", "Style", 1)}</row><row r="2">${s("A2", material, 0)}${s("B2", CONFIG.STYLE, 0)}</row>`, true);
+
+  return zip({
+    "[Content_Types].xml": `${X}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/></Types>`,
+    "_rels/.rels": `${X}<Relationships xmlns="${P}"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+    "xl/workbook.xml": `${X}<workbook xmlns="${M}" xmlns:r="${R}"><bookViews><workbookView activeTab="1"/></bookViews><sheets><sheet name="Doors" sheetId="1" r:id="rId1"/><sheet name="Settings" sheetId="2" r:id="rId2"/></sheets></workbook>`,
+    "xl/_rels/workbook.xml.rels": `${X}<Relationships xmlns="${P}"><Relationship Id="rId1" Type="${R}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${R}/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="${R}/styles" Target="styles.xml"/><Relationship Id="rId4" Type="${R}/sharedStrings" Target="sharedStrings.xml"/></Relationships>`,
+    "xl/worksheets/sheet1.xml": doors,
+    "xl/worksheets/sheet2.xml": settings,
+    "xl/styles.xml": `${X}<styleSheet xmlns="${M}"><numFmts count="1"><numFmt numFmtId="8" formatCode="&quot;$&quot;#,##0.00_);[Red]\\(&quot;$&quot;#,##0.00\\)"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Aptos Narrow"/><family val="2"/></font><font><b/><sz val="11"/><color rgb="FF333333"/><name val="Arial"/><family val="2"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF8F8F8"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="left"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="left"/></xf><xf numFmtId="8" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="left"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
+    "xl/sharedStrings.xml": `${X}<sst xmlns="${M}" count="${uses}" uniqueCount="${strings.size}">${[...strings.keys()].map(t => `<si><t>${esc(t)}</t></si>`).join("")}</sst>`,
+  });
+}
+
+// Minimal zip writer (no compression), so the page needs no outside library.
+function zip(files){
+  const enc = new TextEncoder(), table = Array.from({ length: 256 }, (_, i) => { for (let k = 0; k < 8; k++) i = i & 1 ? 0xEDB88320 ^ (i >>> 1) : i >>> 1; return i >>> 0; });
+  const crc = b => { let c = ~0; for (const x of b) c = table[(c ^ x) & 255] ^ (c >>> 8); return ~c >>> 0; };
+  const pack = f => { const out = []; for (const [size, v] of f) for (let i = 0; i < size; i++) out.push((v >>> (8 * i)) & 255); return new Uint8Array(out); };
+  const local = [], central = []; let at = 0, count = 0;
+  for (const [name, text] of Object.entries(files)) {
+    const nm = enc.encode(name), data = enc.encode(text);
+    const common = [[2, 20], [2, 0], [2, 0], [2, 0], [2, 0x21], [4, crc(data)], [4, data.length], [4, data.length], [2, nm.length], [2, 0]];
+    const h = pack([[4, 0x04034b50], ...common]);
+    local.push(h, nm, data);
+    central.push(pack([[4, 0x02014b50], [2, 20], ...common, [2, 0], [2, 0], [2, 0], [4, 0], [4, at]]), nm);
+    at += h.length + nm.length + data.length; count++;
+  }
+  const size = central.reduce((t, b) => t + b.length, 0);
+  const parts = [...local, ...central, pack([[4, 0x06054b50], [2, 0], [2, 0], [2, count], [2, count], [4, size], [4, at], [2, 0]])];
+  const out = new Uint8Array(parts.reduce((t, b) => t + b.length, 0)); let o = 0;
+  for (const p of parts) { out.set(p, o); o += p.length; }
+  return out;
+}
+
+/* ---------- Brands ---------- */
+const names = t => [...new Set(t.split("\n").map(x => x.trim()).filter(Boolean))];
+const COMMON = names(CONFIG.COMMON_BRANDS), OTHERS = names(CONFIG.ALL_BRANDS).filter(b => !COMMON.includes(b)), BRANDS = [...COMMON, ...OTHERS];
+// Ignore capitals, accents and punctuation, so typing odouls or liberte works.
+const plain = t => t.normalize("NFD").replace(/[\u0300-\u036f'’.]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const INDEX = new Map(BRANDS.map(b => [b, plain(b)]));
+function findBrands(text){
+  const q = plain(text), words = q.split(" ");
+  if (!q) return BRANDS;
+  const rank = b => INDEX.get(b) === q ? 0 : INDEX.get(b).startsWith(q) ? 1 : 2;
+  // Common brands stay first within equally good matches because sort keeps order.
+  return BRANDS.filter(b => words.every(w => (" " + INDEX.get(b)).includes(" " + w))).sort((a, b) => rank(a) - rank(b));
+}
+const exactBrand = t => BRANDS.find(b => INDEX.get(b) === plain(t)) || "";
+
+// Text box with a suggestion list. Reps can pick or type, but only listed brands count.
+function brandBox(id, onChange){
+  const input = el("input", { id, type: "text", autocomplete: "off", placeholder: "Choose or type a brand", spellcheck: false });
+  const list = el("div", { className: "opts", id: id + "l", hidden: true }), box = el("div", { className: "combo" }, input, list);
+  let at = -1, opts = [];
+  const attr = (n, o) => { for (const k in o) n.setAttribute(k, o[k]); };
+  attr(input, { role: "combobox", "aria-autocomplete": "list", "aria-expanded": "false", "aria-controls": list.id, autocapitalize: "off", autocorrect: "off" });
+  attr(list, { role: "listbox", "aria-label": "Brands" });
+  const mark = i => {
+    if (opts[at]) opts[at].setAttribute("aria-selected", "false");
+    at = i;
+    if (opts[at]) { opts[at].setAttribute("aria-selected", "true"); input.setAttribute("aria-activedescendant", opts[at].id);
+      const o = opts[at]; if (o.offsetTop < list.scrollTop) list.scrollTop = o.offsetTop; else if (o.offsetTop + o.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = o.offsetTop + o.offsetHeight - list.clientHeight; }
+    else input.removeAttribute("aria-activedescendant");
+  };
+  const close = () => { list.hidden = true; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); at = -1; };
+  const pick = b => { input.value = b; close(); onChange(); };
+  const open = text => {
+    const found = findBrands(text), head = t => { const h = el("div", { className: "h", textContent: t }); h.setAttribute("role", "presentation"); return h; };
+    opts = found.map((b, i) => { const o = el("div", { id: `${id}o${i}`, textContent: b, onclick: () => pick(b) }); attr(o, { role: "option", "aria-selected": "false" }); return o; });
+    list.replaceChildren(...(!found.length ? [head("No brand matches that")] : text ? opts : [head("Most common"), ...opts.slice(0, COMMON.length), head("All brands"), ...opts.slice(COMMON.length)]));
+    list.hidden = false; list.scrollTop = 0; input.setAttribute("aria-expanded", "true"); at = -1;
+    if (text && opts.length) mark(0);
+  };
+  list.onmousedown = e => e.preventDefault();   // keep focus in the box while tapping the list
+  input.onfocus = () => { input.select(); open(""); };
+  input.onclick = () => { if (list.hidden) open(""); };
+  input.oninput = () => open(input.value.trim());
+  input.onblur = () => {
+    const t = input.value.trim(), found = t ? findBrands(t) : [];
+    const b = exactBrand(t) || (found.length === 1 ? found[0] : "");
+    close(); if (b && b !== input.value) pick(b);
+  };
+  input.onkeydown = e => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (list.hidden) open(""); if (opts.length) mark(e.key === "ArrowDown" ? (at + 1) % opts.length : (at <= 0 ? opts.length : at) - 1); }
+    else if (e.key === "Enter" && !list.hidden) { e.preventDefault(); if (opts[at]) pick(opts[at].textContent); }
+    else if (e.key === "Tab" && !list.hidden && opts[at]) pick(opts[at].textContent);
+    else if (e.key === "Escape") close();
+  };
+  return { input, box };
+}
+
+/* ---------- Form ---------- */
+const auto = !!CONFIG.SEND_URL;
+let nextId = 1, lines = [], size = CONFIG.SIZES[0], requestId = null;
+
+const whole = t => /^\d{1,4}$/.test(t.trim()) ? Number(t) : NaN;
+function check(l){
+  if (!exactBrand(l.brand.value)) return ["brand", l.brand.value.trim() ? "Pick a brand from the list so it matches Tagify." : "Choose a brand."];
+  const a = whole(l.from.value), b = whole(l.to.value);
+  if (!(a >= 1)) return ["from", "Enter the first door number, 1 or higher."];
+  if (!(b >= 1)) return ["to", "Enter the last door number."];
+  if (a > b) return ["to", "The last number has to be the same as or higher than the first."];
+  return null;
+}
+const good = () => lines.filter(l => !check(l)).map(l => ({ brand: exactBrand(l.brand.value), start: whole(l.from.value), end: whole(l.to.value) }));
+const countOf = rs => rs.reduce((t, r) => t + r.end - r.start + 1, 0);
+
+function addLine(from = "", focus = false){
+  const id = nextId++, l = {};
+  const bb = brandBox("b" + id, () => { showErr(l, null); update(); }); l.brand = bb.input;
+  const num = (k, v) => el("input", { id: k + id, value: v, inputMode: "numeric", maxLength: 4, autocomplete: "off", className: "num" });
+  l.from = num("f", from); l.to = num("t", "");
+  l.err = el("p", { className: "err", id: "e" + id, hidden: true });
+  const lab = (f, t) => el("label", { htmlFor: f.id, textContent: t });
+  l.x = el("button", { type: "button", className: "x", textContent: "×" });
+  l.x.setAttribute("aria-label", "Remove this line");
+  l.x.onclick = () => { lines = lines.filter(o => o !== l); l.row.remove(); update(); $("add").focus(); };
+  l.row = el("div", { className: "line" }, el("div", { className: "b" }, lab(l.brand, "Brand"), bb.box), el("div", {}, lab(l.from, "First"), l.from), el("div", {}, lab(l.to, "Last"), l.to), l.x, l.err);
+  l.row.oninput = () => { showErr(l, null); update(); };
+  lines.push(l); $("lines").append(l.row); update();
+  if (focus) l.brand.focus();
+}
+function showErr(l, e){
+  for (const k of ["brand", "from", "to"]) { l[k].removeAttribute("aria-invalid"); l[k].removeAttribute("aria-describedby"); }
+  l.err.hidden = !e; l.err.textContent = e ? e[1] : "";
+  if (e) { l[e[0]].setAttribute("aria-invalid", "true"); l[e[0]].setAttribute("aria-describedby", l.err.id); }
+}
+
+function update(){
+  requestId = null; $("formErr").replaceChildren();
+  lines.forEach(l => l.x.style.visibility = lines.length > 1 ? "visible" : "hidden");
+  const rs = good(), total = countOf(rs), per = size.cols * size.rows, sheets = Math.ceil(total / per);
+  $("total").replaceChildren(el("b", { textContent: plural(total, "sticker") }), total ? `${plural(sheets, "sheet")}, ${size.label}` : "Add a brand and numbers");
+  // Tagify fills the empty spots on the last sheet by repeating the stickers already on it.
+  const extra = sheets * per - total;
+
+  const tooMany = total > CONFIG.MAX_STICKERS, list = tooMany ? [] : stickersOf(rs);
+  const seen = new Set(), dup = new Set();
+  for (const d of list) { const k = `${d.brand} ${d.n}`; seen.has(k) ? dup.add(k) : seen.add(k); }
+  $("dupes").hidden = !dup.size;
+  if (dup.size) { const a = [...dup]; $("dupes").textContent = `Your ranges overlap, so you'll get extra copies of ${a.slice(0, 3).join(", ")}${a.length > 3 ? ` and ${a.length - 3} more` : ""}.`; }
+
+  const show = Math.min(sheets, 6);
+  const full = list.slice(), tail = list.slice((sheets - 1) * per);
+  for (let k = 0; !tooMany && k < extra; k++) full.push({ ...tail[k % tail.length], extra: true });
+  $("pvNote").textContent = tooMany ? `That's over the limit of ${CONFIG.MAX_STICKERS} stickers. Check the numbers.` : !total ? "Your stickers show up here as you fill in the form."
+    : [extra ? `Tagify fills the last sheet with ${plural(extra, "extra copy").replace("copys", "copies")}${sheets > show ? "" : ", shaded here"}.` : "", sheets > show ? `Showing ${show} of ${sheets} sheets.` : "", "Printed stickers use the real logos."].filter(Boolean).join(" ");
+  $("sheets").style.setProperty("--w", size.page[0] > size.page[1] ? "210px" : "130px");
+  $("sheets").replaceChildren(...(tooMany ? [] : Array.from({ length: show }, (_, i) => {
+    const sh = el("div", { className: "sheet c" + size.cols }); sh.style.aspectRatio = size.page.join("/");
+    sh.style.grid = `repeat(${size.rows},minmax(0,1fr)) / repeat(${size.cols},minmax(0,1fr))`;
+    sh.append(...full.slice(i * per, (i + 1) * per).map(d => {
+      const logo = CONFIG.LOGOS[d.brand], name = () => el("span", { textContent: d.brand });
+      let top = name();
+      if (logo) { top = el("img", { src: logo, alt: d.brand }); top.onerror = e => e.target.replaceWith(name()); }
+      return el("div", { className: d.extra ? "cling extra" : "cling" }, top, el("b", { textContent: d.n }));
+    }));
+    return sh;
+  })));
+}
+
+function fail(msg, field){
+  $("formErr").replaceChildren(el("p", { className: "err", textContent: msg }));
+  if (field) { field.setAttribute("aria-invalid", "true"); field.focus(); }
+}
+
+$("form").onsubmit = async ev => {
+  ev.preventDefault();
+  if ($("go").disabled) return;
+  $("formErr").replaceChildren();
+  let first = null;
+  for (const l of lines) { const e = check(l); showErr(l, e); if (e && !first) first = l[e[0]]; }
+  if (first) return first.focus();
+  const ranges = good(), total = countOf(ranges);
+  if (total > CONFIG.MAX_STICKERS) return fail(`That's ${total} stickers, and the limit is ${CONFIG.MAX_STICKERS} per request. Check the numbers or split it up.`);
+  const rep = $("rep").value.trim(), acct = $("store").value.trim(), notes = $("notes").value.trim(), code = $("code").value.trim();
+  if (!rep) return fail("Enter your name.", $("rep"));
+  if (!acct) return fail("Enter the store or account these are for.", $("store"));
+  if (auto && !code) return fail("Enter the team code.", $("code"));
+  store.set("dn_rep", rep);
+
+  // Keep the same id and file if the rep retries, so a lost reply can't send the job twice.
+  if (!requestId) requestId = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 10), name: buildFileName(ranges), bytes: buildXlsx(ranges, size.material) };
+  const req = requestId, summary = sortRanges(ranges).map(r => `${r.brand} ${r.start}-${r.end}`).join(", ");
+  const job = { ...req, rep, acct, notes, summary, total, size: size.material, label: size.label };
+  if (!auto) return finish(job);
+
+  $("go").disabled = true; $("go").textContent = "Sending…";
+  let reply = null;
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 45000);
+  try {
+    // text/plain keeps this a simple request, which Apps Script needs.
+    const r = await fetch(CONFIG.SEND_URL, { method: "POST", signal: ctl.signal, headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ id: req.id, code, fileName: req.name, file: btoa(Array.from(req.bytes, b => String.fromCharCode(b)).join("")), rep, store: acct, notes, summary, total, size: size.material }) });
+    reply = await r.json();
+  } catch {}
+  clearTimeout(timer);
+  $("go").disabled = false; label();
+  if (reply && reply.ok) { store.set("dn_code", code); return finish(job); }
+  if (reply && reply.error === "code") return fail("That team code isn't right. Check it and try again.", $("code"));
+  fail(reply ? "The request didn't send. Try again, or download the file and email it yourself." : "We couldn't confirm it sent. Check your connection and try again. It won't go through twice.");
+  $("formErr").append(el("div", { className: "acts" }, el("button", { type: "button", textContent: "Download Excel file", onclick: () => download(job) })));
+};
+
+const blobOf = j => new Blob([j.bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+function download(j){ const a = el("a", { href: URL.createObjectURL(blobOf(j)), download: j.name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+
+function finish(j){
+  const d = $("done"), acts = el("div", { className: "acts" });
+  const dl = el("dl"); const item = (t, v) => dl.append(el("div", {}, el("dt", { textContent: t }), el("dd", { textContent: v })));
+  const again = el("button", { type: "button", textContent: "Start another request", onclick: reset });
+  let title, text;
+  if (auto) {
+    title = "Sent to Tagify"; text = `Your ${plural(j.total, "sticker")} for ${j.acct} should show up in the Tagify queue soon.`;
+    item("Stickers", j.summary); item("Size", j.label); item("File", j.name);
+    acts.append(again);
+  } else {
+    const file = new File([blobOf(j)], j.name, { type: blobOf(j).type });
+    const body = `Requested by: ${j.rep}\nStore: ${j.acct}${j.notes ? `\nNotes: ${j.notes}` : ""}`;
+    const phone = matchMedia("(pointer:coarse)").matches && navigator.canShare && navigator.canShare({ files: [file] });
+    title = "Your file is ready to email";
+    text = phone ? "Share the file to your mail app, then fill in the address and subject below." : "Download the file, open the email, then attach the file and send it.";
+    item("To", CONFIG.TAGIFY_EMAIL); item("Subject and file name", j.name); item("Stickers", j.summary);
+    if (phone) acts.append(el("button", { type: "button", className: "main", textContent: "Share to mail app", onclick: () => navigator.share({ files: [file], title: j.name }).catch(() => {}) }),
+      el("button", { type: "button", textContent: "Copy address", onclick: e => navigator.clipboard.writeText(CONFIG.TAGIFY_EMAIL).then(() => e.target.textContent = "Copied") }));
+    else acts.append(el("button", { type: "button", className: "main", textContent: "Download Excel file", onclick: () => download(j) }),
+      el("a", { href: `mailto:${CONFIG.TAGIFY_EMAIL}?subject=${encodeURIComponent(j.name)}&body=${encodeURIComponent(body)}`, textContent: "Open email" }));
+    acts.append(el("button", { type: "button", textContent: "Change something", onclick: () => { d.hidden = true; $("form").hidden = false; } }), again);
+  }
+  d.replaceChildren(el("h2", { textContent: title }), el("p", { textContent: text }), dl, acts);
+  $("form").hidden = true; d.hidden = false; d.focus(); d.scrollIntoView({ block: "center" });
+}
+function reset(){
+  lines = []; $("lines").replaceChildren(); $("store").value = $("notes").value = "";
+  $("done").hidden = true; $("form").hidden = false; addLine("1", true); scrollTo(0, 0);
+}
+function label(){ $("go").textContent = auto ? "Send to Tagify" : "Create request"; }
+
+$("sizes").append(...CONFIG.SIZES.map((z, i) => {
+  const mini = el("div", { className: "mini" }, ...Array.from({ length: z.cols * z.rows }, () => el("i")));
+  mini.style.grid = `repeat(${z.rows},1fr) / repeat(${z.cols},1fr)`;
+  mini.style.width = z.page[0] * 4.4 + "px"; mini.style.height = z.page[1] * 4.4 + "px";
+  return el("label", { className: "size" }, el("input", { type: "radio", name: "size", checked: !i, onchange: () => { size = z; update(); } }), el("div", { className: "minibox" }, mini), el("b", { textContent: z.label }));
+}));
+$("add").onclick = () => { const last = lines[lines.length - 1], n = last && whole(last.to.value); addLine(n ? String(n + 1) : "1", true); };
+for (const k of ["rep", "store", "notes", "code"]) $(k).oninput = e => { requestId = null; e.target.removeAttribute("aria-invalid"); $("formErr").replaceChildren(); };
+$("codeWrap").hidden = !auto;
+if (!auto) document.querySelector(".lede").textContent = "Order brand logo stickers with a number under each logo. This makes the Excel file for Tagify and helps you email it.";
+$("rep").value = store.get("dn_rep"); $("code").value = store.get("dn_code");
+label(); addLine("1");
+</script>
+</body>
+</html>
